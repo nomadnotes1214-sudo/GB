@@ -1,4 +1,4 @@
 window.PHOTOVAULT_SUPABASE_CONFIG = {
-    url: '',
+    url: 'https://qffjjkyonhhadbvylhjw.supabase.co',
     anonKey: ''
 };
