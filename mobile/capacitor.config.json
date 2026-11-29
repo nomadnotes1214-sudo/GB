@@ -1,0 +1,8 @@
+{
+    "appId": "com.nomadnotes.photovault",
+    "appName": "PhotoVault",
+    "webDir": "www",
+    "server": {
+        "androidScheme": "https"
+    }
+}

@@ -1,0 +1,73 @@
+name: Build PhotoVault for Android
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - mobile-v*
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare app assets
+        run: |
+          mkdir -p mobile/www
+          cp index.html script.js style.css supabase-config.js manifest.webmanifest icon.svg icon-192.png icon-512.png service-worker.js pwa.js mobile/www/
+          mkdir -p mobile/assets
+          cp icon-512.png mobile/assets/icon.png
+      - name: Install Android app dependencies
+        working-directory: mobile
+        run: npm install --no-audit --no-fund
+      - name: Create Android project
+        working-directory: mobile
+        run: npm run android:add
+      - name: Generate Android app icons
+        working-directory: mobile
+        run: npx @capacitor/assets generate --android --androidProject android --assetPath assets --iconBackgroundColor '#19432c' --splashBackgroundColor '#f5f2ea'
+      - name: Build debug APK
+        working-directory: mobile
+        run: npm run android:build
+      - name: Rename APK
+        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk mobile/PhotoVault-android.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhotoVault-android
+          path: mobile/PhotoVault-android.apk
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/mobile-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: PhotoVault-android
+      - name: Publish Android APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" PhotoVault-android.apk \
+            --title "PhotoVault Android ${GITHUB_REF_NAME#mobile-v}" \
+            --notes "Install the APK on an Android phone. Vault data is stored locally on that device."

@@ -36,3 +36,9 @@ PhotoVault requires HTTPS for installation and offline caching. This repository 
 - **Desktop:** In Chrome or Edge, use **Install app** in the address bar or browser menu.
 
 Keep the first visit online until the app has loaded. Offline caching includes the app shell; it does not sync your vault or upload files. PhotoVault data remains in that browser's local storage and is not shared with an installed copy on another device.
+
+## Download the Android app
+
+The Android app is built from the same web app and keeps its vault in that Android app's private storage. Its data is separate from the browser version. Export an encrypted backup before uninstalling or changing phones.
+
+Download the latest APK from [GitHub Releases](https://github.com/nomadnotes1214-sudo/GB/releases/latest), open it on Android, and approve installation if Android asks. The APK is built by GitHub Actions; pushing to `main` builds a test artifact, and a `mobile-v*` tag publishes a downloadable release. iPhone/iPad users should install the web app from Safari using **Share → Add to Home Screen**.

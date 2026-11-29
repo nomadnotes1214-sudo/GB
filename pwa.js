@@ -10,6 +10,12 @@ const installMessage = document.getElementById('install-message');
 let deferredInstallPrompt;
 let serviceWorkerError;
 
+function isNativeApp() {
+    return Boolean(window.Capacitor &&
+        typeof window.Capacitor.isNativePlatform === 'function' &&
+        window.Capacitor.isNativePlatform());
+}
+
 function isInstalledApp() {
     return window.matchMedia('(display-mode: standalone)').matches ||
         window.navigator.standalone === true;
@@ -76,11 +82,11 @@ window.addEventListener('appinstalled', function () {
     installAppButton.hidden = true;
 });
 
-if (isInstalledApp()) {
+if (isNativeApp() || isInstalledApp()) {
     installAppButton.hidden = true;
 }
 
-if ('serviceWorker' in navigator && window.isSecureContext) {
+if (!isNativeApp() && 'serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.register('./service-worker.js', { scope: './' })
         .then(function () {
             serviceWorkerError = undefined;
