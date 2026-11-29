@@ -29,10 +29,10 @@ Deploy with `supabase link --project-ref PROJECT_REF`, `supabase db push`, and `
 
 ## Install on mobile and desktop
 
-PhotoVault must be served from HTTPS for browser installation and offline caching. To publish this repository on GitHub Pages, open **Settings → Pages**, choose **GitHub Actions** as the build and deployment source, and save. The included Pages workflow publishes the site on every push to `main`. For this repository, the site URL will be `https://nomadnotes1214-sudo.github.io/GB/`.
+PhotoVault requires HTTPS for installation and offline caching. This repository publishes to GitHub Pages on every push to `main` and enables Pages through GitHub Actions. Its URL is `https://nomadnotes1214-sudo.github.io/GB/`.
 
 - **Android:** Open the site in Chrome and tap **Install app**, or use the browser menu and choose **Install app** / **Add to Home screen**.
 - **iPhone/iPad:** Open the HTTPS site in Safari, tap **Share**, then **Add to Home Screen**.
 - **Desktop:** In Chrome or Edge, use **Install app** in the address bar or browser menu.
 
-On the first visit, stay online until the app has loaded. The offline cache contains the app shell; it does not sync your vault or copy files to a server. PhotoVault data remains in that browser's local storage and is not shared with a separately installed copy on another device.
+Keep the first visit online until the app has loaded. Offline caching includes the app shell; it does not sync your vault or upload files. PhotoVault data remains in that browser's local storage and is not shared with an installed copy on another device.
