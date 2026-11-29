@@ -1,0 +1,4 @@
+project_id = "photovault"
+
+[functions.vault-recovery]
+verify_jwt = true

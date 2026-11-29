@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f2ea">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self' https://*.supabase.co; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+    <title>PhotoVault — Private Media Library</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="#" aria-label="PhotoVault home">
+            <span class="brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <path d="m21 15-5-5L5 21"></path>
+                </svg>
+            </span>
+            <span>PhotoVault</span>
+        </a>
+        <div class="topbar-actions">
+            <span class="local-badge"><span aria-hidden="true"></span> Encrypted on this device</span>
+            <details class="settings-menu" id="settings-menu" hidden>
+                <summary class="settings-menu-toggle" aria-label="Open settings menu" title="More options">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <circle cx="5" cy="12" r="1.5"></circle>
+                        <circle cx="12" cy="12" r="1.5"></circle>
+                        <circle cx="19" cy="12" r="1.5"></circle>
+                    </svg>
+                </summary>
+                <div class="settings-menu-panel">
+                    <button class="settings-menu-item" id="change-password-button" type="button">Change password</button>
+                    <button class="settings-menu-item" id="email-recovery-button" type="button">Enable account recovery</button>
+                    <button class="settings-menu-item" id="recovery-key-button" type="button">Replace recovery key</button>
+                    <button class="settings-menu-item" id="export-backup-button" type="button">Download encrypted backup</button>
+                    <button class="settings-menu-item" id="restore-backup-button" type="button">Restore encrypted backup</button>
+                    <button class="settings-menu-item" id="recovery-email-button" type="button">Saved email (local only)</button>
+                    <button class="settings-menu-item" id="recovery-phone-button" type="button">Saved phone (local only)</button>
+                </div>
+            </details>
+            <button class="lock-button" id="lock-button" type="button" hidden>Lock vault</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="vault-screen" id="vault-screen" aria-labelledby="vault-title">
+            <div class="vault-card">
+                <div class="vault-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"></path>
+                    </svg>
+                </div>
+                <p class="eyebrow">YOUR PRIVATE MEDIA LIBRARY</p>
+                <h1 id="vault-title">Create your encrypted vault</h1>
+                <p class="vault-copy" id="vault-description">Choose a strong master password to encrypt your photos and videos on this device. Email or SMS recovery can be enabled after setup from the settings menu.</p>
+
+                <div class="security-note" id="legacy-notice" hidden>
+                    Files already saved by an earlier version will be encrypted when you create your vault.
+                </div>
+
+                <form id="vault-form">
+                    <label class="password-label" for="master-password">Master password</label>
+                    <input class="password-input" id="master-password" type="password" autocomplete="off" required minlength="12">
+
+                    <div id="confirm-password-field">
+                        <label class="password-label" for="confirm-password">Confirm master password</label>
+                        <input class="password-input" id="confirm-password" type="password" autocomplete="off" required minlength="12">
+                    </div>
+
+                    <p class="password-hint" id="password-hint">Use at least 12 characters. A longer passphrase is easier to remember and harder to guess.</p>
+                    <button class="primary-button vault-submit" id="vault-submit" type="submit">Create encrypted vault</button>
+                    <p class="vault-message" id="vault-message" role="status" aria-live="polite"></p>
+                </form>
+
+                <details class="forgot-password-help" id="forgot-password-help" hidden>
+                    <summary>Forgot password?</summary>
+                    <p>Choose the email or phone number you used to enable recovery. Verify the email link or SMS code to choose a new master password.</p>
+                    <form id="email-recovery-request-form" autocomplete="off">
+                        <label class="password-label" for="forgot-recovery-method">Recovery method</label>
+                        <select class="password-input" id="forgot-recovery-method">
+                            <option value="email">Email</option>
+                            <option value="phone">Phone (SMS)</option>
+                        </select>
+                        <div id="forgot-email-field">
+                            <label class="password-label" for="forgot-email-input">Recovery email</label>
+                            <input class="password-input" id="forgot-email-input" type="email" autocomplete="email" maxlength="254" required>
+                        </div>
+                        <div id="forgot-phone-field" hidden>
+                            <label class="password-label" for="forgot-phone-input">Phone number (include country code)</label>
+                            <input class="password-input" id="forgot-phone-input" type="tel" autocomplete="tel" inputmode="tel" placeholder="+12345678900" maxlength="16" disabled required>
+                        </div>
+                        <button class="primary-button vault-submit" id="send-email-recovery-link" type="submit">Send recovery link</button>
+                        <p class="vault-message" id="email-recovery-request-message" role="status" aria-live="polite"></p>
+                        <div id="forgot-phone-code-step" hidden>
+                            <label class="password-label" for="forgot-phone-code">SMS verification code</label>
+                            <input class="password-input" id="forgot-phone-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" disabled>
+                            <button class="primary-button vault-submit" id="verify-forgot-phone-code" type="button" disabled>Verify code</button>
+                        </div>
+                    </form>
+                    <details class="offline-recovery-help">
+                        <summary>Use my offline recovery key instead</summary>
+                        <form id="forgot-password-form" autocomplete="off">
+                            <label class="password-label" for="recovery-code-input">Recovery key</label>
+                            <input class="password-input" id="recovery-code-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" required>
+                        <label class="password-label" for="recovery-new-password">New master password</label>
+                        <input class="password-input" id="recovery-new-password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+                        <label class="password-label" for="recovery-confirm-password">Confirm new password</label>
+                        <input class="password-input" id="recovery-confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+                        <button class="primary-button vault-submit" id="forgot-password-submit" type="submit">Reset master password</button>
+                        <p class="vault-message" id="forgot-password-message" role="status" aria-live="polite"></p>
+                        </form>
+                    </details>
+                </details>
+
+                <section class="email-password-reset" id="email-password-reset-panel" hidden>
+                    <p class="security-note">Your recovery method was verified. Choose a new master password to reopen this vault.</p>
+                    <form id="email-password-reset-form" autocomplete="off">
+                        <label class="password-label" for="email-reset-new-password">New master password</label>
+                        <input class="password-input" id="email-reset-new-password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+                        <label class="password-label" for="email-reset-confirm-password">Confirm new master password</label>
+                        <input class="password-input" id="email-reset-confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+                        <button class="primary-button vault-submit" id="confirm-email-password-reset" type="submit">Set new password</button>
+                        <p class="vault-message" id="email-password-reset-message" role="status" aria-live="polite"></p>
+                    </form>
+                </section>
+
+                <section class="email-password-reset" id="email-recovery-restore-panel" hidden>
+                    <p class="security-note">Your recovery method is verified, but this browser has no local vault. Choose an encrypted PhotoVault backup to restore your files; photos are not stored on the recovery server.</p>
+                    <button class="primary-button vault-submit" id="choose-email-recovery-backup" type="button">Choose encrypted backup</button>
+                </section>
+
+            </div>
+        </section>
+
+        <div id="library-app" hidden>
+            <section class="intro" aria-labelledby="page-title">
+                <p class="eyebrow">YOUR PERSONAL LIBRARY</p>
+                <h1 id="page-title">Every moment, <span>kept close.</span></h1>
+                <p class="intro-copy">Your photos and videos are encrypted in this browser.</p>
+                <button class="primary-button upload-button" id="choose-files" type="button" disabled>
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M12 16V4m0 0L7 9m5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path>
+                    </svg>
+                    Add photos &amp; videos
+                </button>
+                <input id="file-picker" class="visually-hidden" type="file" accept="image/*,video/*" multiple disabled>
+                <p class="file-hint">Choose one or more files from your device</p>
+            </section>
+
+            <section class="library" aria-labelledby="library-title">
+                <div class="library-heading">
+                    <div>
+                        <h2 id="library-title">Your library</h2>
+                        <p>Encrypted and saved in this browser on this device.</p>
+                    </div>
+                    <span class="count-badge" id="media-count">0 items</span>
+                </div>
+
+                <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
+
+                <section class="media-section" aria-labelledby="photos-title">
+                    <div class="media-section-heading">
+                        <div class="media-type-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <path d="m21 15-5-5L5 21"></path>
+                            </svg>
+                        </div>
+                        <div class="media-section-title">
+                            <h3 id="photos-title">Photos</h3>
+                            <p>Your favorite still moments</p>
+                        </div>
+                        <span class="count-badge" id="photo-count">0 photos</span>
+                    </div>
+
+                    <ul class="media-grid" id="photos-grid" aria-label="Saved photos"></ul>
+                    <div class="empty-state media-empty" id="photos-empty" hidden>
+                        <h4>No photos yet</h4>
+                        <p>Add photos and they’ll appear here.</p>
+                    </div>
+                </section>
+
+                <section class="media-section" aria-labelledby="videos-title">
+                    <div class="media-section-heading">
+                        <div class="media-type-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <rect x="3" y="5" width="18" height="14" rx="3"></rect>
+                                <path d="m10 9 5 3-5 3z"></path>
+                            </svg>
+                        </div>
+                        <div class="media-section-title">
+                            <h3 id="videos-title">Videos</h3>
+                            <p>Your stories in motion</p>
+                        </div>
+                        <span class="count-badge" id="video-count">0 videos</span>
+                    </div>
+
+                    <ul class="media-grid" id="videos-grid" aria-label="Saved videos"></ul>
+                    <div class="empty-state media-empty" id="videos-empty" hidden>
+                        <h4>No videos yet</h4>
+                        <p>Add videos and they’ll appear here.</p>
+                    </div>
+                </section>
+            </section>
+
+            <aside class="storage-note">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <rect x="5" y="10" width="14" height="11" rx="2"></rect>
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+                </svg>
+                <p>Files are encrypted before being saved here. They are not uploaded or synced. Lock the vault when you leave this device. Browser storage can still be cleared or lost if the device fails.</p>
+            </aside>
+
+            <section class="about-section" aria-labelledby="about-title">
+                <h2 id="about-title">About</h2>
+                <details class="recovery-details">
+                    <summary>Security &amp; recovery</summary>
+                    <p class="recovery-warning">Email or phone recovery works only after you choose and verify one method while the vault is unlocked. Email uses a sign-in link; phone uses an SMS code. Recovery uses a protected server-side copy of the vault key, while photos and videos remain in this browser. The backend escrow adds a trust dependency: someone controlling both the Supabase project and its escrow secret could recover vault keys. Keep an encrypted backup too. Login alerts are unavailable. Browser lockouts (5 minutes, then 20 minutes, then 24 hours after each group of five failures) can be bypassed by changing local browser data and do not stop offline guessing. If recovery was never enabled and you lose the master password and offline recovery key, the encrypted files cannot be recovered.</p>
+                </details>
+            </section>
+        </div>
+    </main>
+
+    <dialog class="password-dialog" id="change-password-dialog" aria-labelledby="change-password-title">
+        <form id="change-password-form" autocomplete="off">
+            <p class="eyebrow">VAULT SECURITY</p>
+            <h2 id="change-password-title">Change master password</h2>
+            <p class="dialog-copy">Your encryption key and recovery key stay the same. Keep this page open until the new password is saved.</p>
+
+            <label class="password-label" for="current-master-password">Current password</label>
+            <input class="password-input" id="current-master-password" type="password" autocomplete="off" required maxlength="1024">
+
+            <label class="password-label" for="new-master-password">New password</label>
+            <input class="password-input" id="new-master-password" type="password" autocomplete="off" required minlength="12" maxlength="1024">
+
+            <label class="password-label" for="confirm-new-master-password">Confirm new password</label>
+            <input class="password-input" id="confirm-new-master-password" type="password" autocomplete="off" required minlength="12" maxlength="1024">
+
+            <p class="dialog-hint">Use at least 12 characters. Your saved recovery key will continue to work if you forget this password.</p>
+            <p class="password-change-message" id="password-change-message" role="status" aria-live="polite"></p>
+
+            <div class="dialog-actions">
+                <button class="dialog-cancel" id="cancel-password-change" type="button">Cancel</button>
+                <button class="primary-button" id="confirm-password-change" type="submit">Save new password</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="password-dialog" id="replace-recovery-key-dialog" aria-labelledby="replace-recovery-key-title">
+        <form id="replace-recovery-key-form" autocomplete="off">
+            <p class="eyebrow">VAULT SECURITY</p>
+            <h2 id="replace-recovery-key-title">Replace recovery key</h2>
+            <p class="dialog-copy">Creating a new key immediately invalidates the old one. Enter your current master password to continue.</p>
+            <label class="password-label" for="recovery-key-current-password">Current master password</label>
+            <input class="password-input" id="recovery-key-current-password" type="password" autocomplete="off" required maxlength="1024">
+            <p class="password-change-message" id="replace-recovery-key-message" role="status" aria-live="polite"></p>
+            <div class="dialog-actions">
+                <button class="dialog-cancel" id="cancel-replace-recovery-key" type="button">Cancel</button>
+                <button class="primary-button" id="confirm-replace-recovery-key" type="submit">Replace key</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="password-dialog" id="enable-account-recovery-dialog" aria-labelledby="enable-account-recovery-title">
+        <form id="enable-account-recovery-form" autocomplete="off">
+            <p class="eyebrow">CHOOSE ONE RECOVERY METHOD</p>
+            <h2 id="enable-account-recovery-title">Enable account recovery</h2>
+            <p class="dialog-copy">Choose an email or phone number you can access. Verify it, then enter your current master password to enroll the vault key.</p>
+            <label class="password-label" for="enable-recovery-method">Recovery method</label>
+            <select class="password-input" id="enable-recovery-method">
+                <option value="email">Email</option>
+                <option value="phone">Phone (SMS)</option>
+            </select>
+            <div id="enable-recovery-email-field">
+                <label class="password-label" for="enable-recovery-email">Email address</label>
+                <input class="password-input" id="enable-recovery-email" type="email" autocomplete="email" maxlength="254" required>
+            </div>
+            <div id="enable-recovery-phone-field" hidden>
+                <label class="password-label" for="enable-recovery-phone">Phone number (include country code)</label>
+                <input class="password-input" id="enable-recovery-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+12345678900" maxlength="16" disabled required>
+            </div>
+            <div id="enable-recovery-code-field" hidden>
+                <label class="password-label" for="enable-recovery-code">SMS verification code</label>
+                <input class="password-input" id="enable-recovery-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" disabled>
+            </div>
+            <div id="enable-recovery-password-field" hidden>
+                <label class="password-label" for="enable-recovery-password">Current master password</label>
+                <input class="password-input" id="enable-recovery-password" type="password" autocomplete="current-password" maxlength="1024" disabled required>
+            </div>
+            <p class="password-change-message" id="enable-account-recovery-message" role="status" aria-live="polite"></p>
+            <div class="dialog-actions">
+                <button class="dialog-cancel" id="cancel-enable-account-recovery" type="button">Cancel</button>
+                <button class="primary-button" id="send-enable-account-recovery" type="submit">Send verification link</button>
+                <button class="primary-button" id="verify-enable-recovery-code" type="button" hidden disabled>Verify code</button>
+                <button class="primary-button" id="finish-enable-recovery" type="button" hidden disabled>Enable recovery</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="password-dialog recovery-key-dialog" id="recovery-key-dialog" aria-labelledby="recovery-key-title">
+        <form id="recovery-key-form" autocomplete="off">
+            <p class="eyebrow">SAVE THIS SECRET SEPARATELY</p>
+            <h2 id="recovery-key-title">Your offline recovery key</h2>
+            <p class="dialog-copy">This key can reset your master password and unlock encrypted backups. It is shown only now. Anyone with this key and your vault data can access your files.</p>
+            <code class="recovery-key-value" id="recovery-key-value"></code>
+            <div class="recovery-key-actions">
+                <button class="dialog-cancel" id="copy-recovery-key" type="button">Copy key</button>
+                <button class="dialog-cancel" id="download-recovery-key" type="button">Download key</button>
+            </div>
+            <label class="recovery-saved-confirmation"><input id="recovery-key-saved" type="checkbox" required> I saved this key somewhere safe, separate from this device.</label>
+            <p class="password-change-message" id="recovery-key-message" role="status" aria-live="polite"></p>
+            <div class="dialog-actions">
+                <button class="primary-button" id="confirm-recovery-key" type="submit" disabled>Continue to my vault</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="password-dialog" id="recovery-contact-dialog" aria-labelledby="recovery-contact-title">
+        <form id="recovery-contact-form" autocomplete="off">
+            <p class="eyebrow">LOCAL CONTACT SETTINGS</p>
+            <h2 id="recovery-contact-title">Recovery contact</h2>
+            <p class="dialog-copy">Saved encrypted on this device only. It will not send email or SMS and cannot recover a forgotten master password.</p>
+
+            <label class="password-label" id="recovery-contact-label" for="recovery-contact-value">Email address</label>
+            <input class="password-input" id="recovery-contact-value" type="email" autocomplete="off" maxlength="254">
+
+            <p class="password-change-message" id="recovery-contact-message" role="status" aria-live="polite"></p>
+
+            <div class="dialog-actions">
+                <button class="dialog-cancel" id="cancel-recovery-contact" type="button">Cancel</button>
+                <button class="primary-button" id="save-recovery-contact" type="submit">Save on this device</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="password-dialog" id="restore-backup-dialog" aria-labelledby="restore-backup-title">
+        <form id="restore-backup-form" autocomplete="off">
+            <p class="eyebrow">REPLACE LOCAL VAULT</p>
+            <h2 id="restore-backup-title">Restore encrypted backup</h2>
+            <p class="dialog-copy">Restoring replaces all media and vault settings currently stored in this browser. The backup is checked before any data is changed.</p>
+            <div id="restore-backup-credentials">
+                <label class="password-label" for="restore-backup-password">Backup master password (or leave blank)</label>
+                <input class="password-input" id="restore-backup-password" type="password" autocomplete="off" maxlength="1024">
+                <label class="password-label" for="restore-backup-recovery-key">Backup recovery key (or leave blank)</label>
+                <input class="password-input" id="restore-backup-recovery-key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64">
+            </div>
+            <div id="restore-email-password-fields" hidden>
+                <label class="password-label" for="restore-email-new-password">New master password</label>
+                <input class="password-input" id="restore-email-new-password" type="password" autocomplete="new-password" minlength="12" maxlength="1024">
+                <label class="password-label" for="restore-email-confirm-password">Confirm new master password</label>
+                <input class="password-input" id="restore-email-confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="1024">
+            </div>
+            <p class="dialog-hint" id="restore-backup-hint">Enter either the backup’s master password or recovery key. At least one is required.</p>
+            <p class="password-change-message" id="restore-backup-message" role="status" aria-live="polite"></p>
+            <div class="dialog-actions">
+                <button class="dialog-cancel" id="cancel-restore-backup" type="button">Cancel</button>
+                <button class="primary-button" id="confirm-restore-backup" type="submit">Verify and replace vault</button>
+            </div>
+        </form>
+    </dialog>
+
+    <input id="backup-file-picker" class="visually-hidden" type="file" accept=".photovault,application/json">
+    <footer>Encrypted on your device. Keep a separate backup of important memories.</footer>
+    <script src="supabase-config.js" defer></script>
+    <script src="script.js" defer></script>
+</body>
+</html>
