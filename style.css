@@ -25,6 +25,7 @@
 body {
     min-width: 320px;
     min-height: 100vh;
+    min-height: 100svh;
     margin: 0;
     background:
         radial-gradient(ellipse at 8% 12%, rgba(216, 233, 190, 0.58), transparent 30rem),
@@ -87,6 +88,42 @@ input {
     align-items: center;
     justify-content: flex-end;
     gap: 12px;
+}
+
+.install-button {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid #dfe7df;
+    border-radius: 8px;
+    background: #fff;
+    color: #435c49;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.install-button:hover {
+    background: #f2f7f2;
+}
+
+.install-button:focus-visible {
+    outline: 3px solid #89aa61;
+    outline-offset: 3px;
+}
+
+.install-button svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .local-badge {
@@ -576,6 +613,48 @@ input {
     background: #f0f7eb;
 }
 
+.install-help-dialog {
+    width: min(100% - 32px, 430px);
+}
+
+.install-help-dialog h2 {
+    margin: 0 0 10px;
+    color: #23352a;
+    font-size: 23px;
+    letter-spacing: -0.5px;
+}
+
+.install-help-dialog .eyebrow {
+    color: var(--green);
+    text-align: left;
+}
+
+.install-help-dialog .dialog-copy {
+    margin: 0;
+}
+
+.install-instructions {
+    padding: 13px 15px;
+    margin-top: 15px;
+    border: 1px solid #e3e9df;
+    border-radius: 10px;
+    background: #f7f9f4;
+    color: #435c49;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.install-instructions p {
+    margin: 0;
+}
+
+.install-requirement {
+    margin: 14px 0 0;
+    color: #a33b37;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
 .password-change-message {
     margin: 12px 0 0;
     color: #285d3d;
@@ -1056,11 +1135,18 @@ input:focus-visible {
 @media (max-width: 600px) {
     .topbar {
         flex-wrap: wrap;
-        padding: 12px 18px;
+        padding: max(12px, env(safe-area-inset-top)) 18px 12px;
     }
 
     .topbar-actions {
         width: 100%;
+    }
+
+    .install-button {
+        min-height: 34px;
+        gap: 5px;
+        padding: 0 9px;
+        font-size: 11px;
     }
 
     .local-badge {

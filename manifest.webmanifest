@@ -1,0 +1,21 @@
+{
+    "id": "./",
+    "name": "PhotoVault — Private Media Library",
+    "short_name": "PhotoVault",
+    "description": "A private photo and video vault encrypted on your device.",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "display_override": ["standalone", "minimal-ui"],
+    "orientation": "any",
+    "background_color": "#f5f2ea",
+    "theme_color": "#f5f2ea",
+    "icons": [
+        {
+            "src": "icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}

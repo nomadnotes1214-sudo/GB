@@ -2,11 +2,18 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#f5f2ea">
     <meta name="referrer" content="no-referrer">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="PhotoVault">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self' https://*.supabase.co; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
     <title>PhotoVault — Private Media Library</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,6 +30,12 @@
         </a>
         <div class="topbar-actions">
             <span class="local-badge"><span aria-hidden="true"></span> Encrypted on this device</span>
+            <button class="install-button" id="install-app-button" type="button" aria-haspopup="dialog">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path>
+                </svg>
+                <span>Install app</span>
+            </button>
             <details class="settings-menu" id="settings-menu" hidden>
                 <summary class="settings-menu-toggle" aria-label="Open settings menu" title="More options">
                     <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -365,8 +378,30 @@
     </dialog>
 
     <input id="backup-file-picker" class="visually-hidden" type="file" accept=".photovault,application/json">
+    <dialog class="password-dialog install-help-dialog" id="install-help-dialog" aria-labelledby="install-help-title">
+        <div>
+            <p class="eyebrow">YOUR VAULT, ONE TAP AWAY</p>
+            <h2 id="install-help-title">Install PhotoVault</h2>
+            <p class="dialog-copy" id="install-help-copy">Add PhotoVault to your device for a dedicated app window and offline access to the app shell.</p>
+            <div class="install-instructions" id="install-desktop-instructions" hidden>
+                <p>In your browser menu, choose <strong>Install PhotoVault</strong> or <strong>Install this site as an app</strong>.</p>
+            </div>
+            <div class="install-instructions" id="install-android-instructions" hidden>
+                <p>In Chrome, open the menu and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+            </div>
+            <div class="install-instructions" id="install-ios-instructions" hidden>
+                <p>In Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+            </div>
+            <p class="install-requirement" id="install-https-note" hidden>Installation and offline support require PhotoVault to be hosted on HTTPS (or opened on localhost).</p>
+            <p class="password-change-message" id="install-message" role="status" aria-live="polite"></p>
+            <div class="dialog-actions">
+                <button class="dialog-cancel" id="close-install-help" type="button">Close</button>
+            </div>
+        </div>
+    </dialog>
     <footer>Encrypted on your device. Keep a separate backup of important memories.</footer>
     <script src="supabase-config.js" defer></script>
     <script src="script.js" defer></script>
+    <script src="pwa.js" defer></script>
 </body>
 </html>
