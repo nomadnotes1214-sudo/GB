@@ -10,9 +10,9 @@ This is key escrow. Supabase does not receive media, but anyone who controls bot
 
 ## Configure Supabase
 
-1. Create a Supabase project. From this project directory, link the Supabase CLI to it and apply the migration:
+1. From this project directory, link the Supabase CLI to the existing project and apply the migration:
    ```powershell
-   supabase link --project-ref <PROJECT_REF>
+   supabase link --project-ref qffjjkyonhhadbvylhjw
    supabase db push
    ```
 2. Generate a cryptographically random 32-byte `VAULT_ESCROW_KEY`, encode it as Base64, and store it securely. This key is required to decrypt every enrolled vault key.
