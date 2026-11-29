@@ -26,3 +26,13 @@ This is key escrow. Supabase does not receive media, but anyone who controls bot
 7. Open an existing vault while you still know its master password, select **Enable account recovery**, choose email or phone, and verify the link or code. For an SMS enrollment, enter the current master password after verifying the code. The vault is not protected by account recovery until enrollment completes successfully. When recovering, use the same verified email or phone selected during enrollment. If recovery was never enrolled before the password was forgotten, neither method can recover that vault.
 
 Deploy with `supabase link --project-ref PROJECT_REF`, `supabase db push`, and `supabase functions deploy vault-recovery`. Keep the escrow key in a secure backup separate from Supabase. Losing it or replacing it makes existing escrowed vault keys unrecoverable; changing it requires re-enrolling every vault before removing the old key. The project URL, anon key, service-role key, SMTP/SMS provider settings, and escrow secret are specific to your Supabase project and are intentionally not included here.
+
+## Install on mobile and desktop
+
+PhotoVault must be served from HTTPS for browser installation and offline caching. To publish this repository on GitHub Pages, open **Settings → Pages**, choose **GitHub Actions** as the build and deployment source, and save. The included Pages workflow publishes the site on every push to `main`. For this repository, the site URL will be `https://nomadnotes1214-sudo.github.io/GB/`.
+
+- **Android:** Open the site in Chrome and tap **Install app**, or use the browser menu and choose **Install app** / **Add to Home screen**.
+- **iPhone/iPad:** Open the HTTPS site in Safari, tap **Share**, then **Add to Home Screen**.
+- **Desktop:** In Chrome or Edge, use **Install app** in the address bar or browser menu.
+
+On the first visit, stay online until the app has loaded. The offline cache contains the app shell; it does not sync your vault or copy files to a server. PhotoVault data remains in that browser's local storage and is not shared with a separately installed copy on another device.

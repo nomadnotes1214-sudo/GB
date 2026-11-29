@@ -1,4 +1,4 @@
-const CACHE_NAME = 'photovault-shell-v1';
+const CACHE_NAME = 'photovault-shell-v2';
 const APP_SHELL = [
     './',
     './index.html',
@@ -7,7 +7,9 @@ const APP_SHELL = [
     './pwa.js',
     './supabase-config.js',
     './manifest.webmanifest',
-    './icon.svg'
+    './icon.svg',
+    './icon-192.png',
+    './icon-512.png'
 ];
 const STATIC_ASSETS = new Set([
     'index.html',
@@ -16,7 +18,9 @@ const STATIC_ASSETS = new Set([
     'pwa.js',
     'supabase-config.js',
     'manifest.webmanifest',
-    'icon.svg'
+    'icon.svg',
+    'icon-192.png',
+    'icon-512.png'
 ]);
 
 self.addEventListener('install', function (event) {

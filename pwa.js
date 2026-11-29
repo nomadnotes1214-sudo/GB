@@ -42,15 +42,25 @@ installAppButton.addEventListener('click', async function () {
     if (deferredInstallPrompt) {
         const promptEvent = deferredInstallPrompt;
         deferredInstallPrompt = undefined;
-        installAppButton.hidden = true;
-        await promptEvent.prompt();
-        const result = await promptEvent.userChoice;
-        if (result.outcome === 'accepted') {
-            installMessage.textContent = 'PhotoVault is being installed on this device.';
-            installMessage.dataset.kind = 'info';
-        } else {
+        try {
+            await promptEvent.prompt();
+            const result = await promptEvent.userChoice;
+            if (result.outcome === 'accepted') {
+                installAppButton.hidden = true;
+                installMessage.textContent = 'PhotoVault is being installed on this device.';
+                installMessage.dataset.kind = 'info';
+                return;
+            }
             installAppButton.hidden = false;
+            return;
+        } catch (error) {
+            console.error('Unable to open the PhotoVault install prompt:', error);
+            showInstallInstructions();
+            installMessage.textContent = 'The install prompt could not be opened. Use your browser menu to install PhotoVault.';
+            installMessage.dataset.kind = 'error';
+            return;
         }
+        showInstallInstructions();
         return;
     }
     showInstallInstructions();
