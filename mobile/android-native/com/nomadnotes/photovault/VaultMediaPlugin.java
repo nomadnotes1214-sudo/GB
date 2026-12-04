@@ -33,7 +33,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import org.json.JSONException;
 
 @CapacitorPlugin(name = "VaultMedia")
 public class VaultMediaPlugin extends Plugin {
@@ -98,11 +97,7 @@ public class VaultMediaPlugin extends Plugin {
                     entry.put("type", media.type);
                     entry.put("size", media.file.length());
                     entry.put("path", media.file.getAbsolutePath());
-                    try {
-                        files.put(entry);
-                    } catch (JSONException error) {
-                        throw new IOException("Selected media details could not be prepared.", error);
-                    }
+                    files.put(entry);
                 }
                 call.resolve(new JSObject().put("files", files));
             } catch (Exception error) {
