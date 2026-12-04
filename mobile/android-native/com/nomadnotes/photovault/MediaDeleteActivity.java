@@ -7,10 +7,11 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class MediaDeleteActivity extends Activity {
-    static final String EXTRA_MEDIA_URI = "mediaUri";
+    static final String EXTRA_MEDIA_URIS = "mediaUris";
     private static final int DELETE_REQUEST = 1;
 
     @Override
@@ -22,11 +23,21 @@ public final class MediaDeleteActivity extends Activity {
             return;
         }
 
-        Uri mediaUri = Uri.parse(getIntent().getStringExtra(EXTRA_MEDIA_URI));
+        ArrayList<String> selectedUris = getIntent().getStringArrayListExtra(EXTRA_MEDIA_URIS);
+        if (selectedUris == null || selectedUris.isEmpty()) {
+            setResult(Activity.RESULT_CANCELED);
+            finish();
+            return;
+        }
+
         try {
+            List<Uri> mediaUris = new ArrayList<>();
+            for (String selectedUri : selectedUris) {
+                mediaUris.add(Uri.parse(selectedUri));
+            }
             IntentSender deleteRequest = MediaStore.createDeleteRequest(
                 getContentResolver(),
-                Collections.singletonList(mediaUri)
+                mediaUris
             ).getIntentSender();
             startIntentSenderForResult(deleteRequest, DELETE_REQUEST, null, 0, 0, 0);
         } catch (IntentSender.SendIntentException error) {

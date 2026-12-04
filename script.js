@@ -3093,7 +3093,7 @@ window.addEventListener('pagehide', function () {
 
 async function releaseNativeImport(asset) {
     try {
-        await vaultMediaPlugin.finishImport({ sourceId: asset.sourceId, removeOriginal: false });
+        await vaultMediaPlugin.releaseImport({ sourceId: asset.sourceId });
     } catch (error) {
         console.error(`Unable to release temporary media ${asset.name}:`, error);
     }
@@ -3116,6 +3116,7 @@ async function saveFilesToVault(files, sourceAssets) {
     setStatus(`Encrypting and saving ${files.length} ${files.length === 1 ? 'file' : 'files'}...`);
     let savedCount = 0;
     const failures = [];
+    const savedSourceAssets = [];
 
     for (let index = 0; index < files.length; index += 1) {
         const file = files[index];
@@ -3154,6 +3155,9 @@ async function saveFilesToVault(files, sourceAssets) {
             }
             await addEncryptedMedia(encryptedRecord);
             savedCount += 1;
+            if (sourceAsset) {
+                savedSourceAssets.push(sourceAsset);
+            }
         } catch (error) {
             console.error(`Unable to encrypt ${file.name}:`, error);
             failures.push(`${file.name}: ${errorMessage(error)}`);
@@ -3162,20 +3166,26 @@ async function saveFilesToVault(files, sourceAssets) {
             }
             continue;
         }
+    }
 
-        if (sourceAsset) {
-            try {
-                const result = await vaultMediaPlugin.finishImport({
-                    sourceId: sourceAsset.sourceId,
-                    removeOriginal: true
-                });
-                if (!result.deleted) {
-                    failures.push(`${file.name}: saved in the vault, but the original remains in Gallery. Android could not remove this item or the removal was cancelled.`);
-                }
-            } catch (error) {
-                console.error(`Unable to request removal of original ${file.name}:`, error);
-                failures.push(`${file.name}: saved in the vault, but the original could not be removed: ${errorMessage(error)}`);
-                await releaseNativeImport(sourceAsset);
+    if (savedSourceAssets.length > 0) {
+        setStatus('Encrypted vault copies are saved. Waiting for Android permission to remove the originals from Gallery...');
+        try {
+            const result = await vaultMediaPlugin.deleteOriginals({
+                sourceIds: savedSourceAssets.map(function (asset) {
+                    return asset.sourceId;
+                })
+            });
+            if (!result.deleted) {
+                failures.push('Encrypted copies are saved, but the selected originals remain in Gallery because Android deletion was cancelled or unsupported.');
+            } else if (result.unsupportedCount > 0) {
+                failures.push(`${result.unsupportedCount} original item(s) could not be removed from Gallery; their encrypted vault copies are saved.`);
+            }
+        } catch (error) {
+            console.error('Unable to request removal of saved originals:', error);
+            failures.push(`Encrypted copies are saved, but Android could not remove the originals: ${errorMessage(error)}`);
+            for (const asset of savedSourceAssets) {
+                await releaseNativeImport(asset);
             }
         }
     }
@@ -3190,7 +3200,10 @@ async function saveFilesToVault(files, sourceAssets) {
             const summary = savedCount > 0 ? `Saved ${savedCount}. ` : '';
             setStatus(`${summary}${failures.join(' ')}${failedCount > 0 ? ` ${failedCount} existing item(s) could not be decrypted.` : ''}`, 'error');
         } else if (failedCount === 0) {
-            setStatus(`Encrypted and saved ${savedCount} ${savedCount === 1 ? 'file' : 'files'} on this device.`);
+            const galleryMessage = savedSourceAssets.length > 0
+                ? ' Original media removed from Gallery.'
+                : '';
+            setStatus(`Encrypted and saved ${savedCount} ${savedCount === 1 ? 'file' : 'files'} on this device.${galleryMessage}`);
         }
     } catch (error) {
         console.error('Unable to refresh the encrypted media library:', error);

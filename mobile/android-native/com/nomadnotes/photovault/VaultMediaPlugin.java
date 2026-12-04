@@ -111,30 +111,67 @@ public class VaultMediaPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void finishImport(PluginCall call) {
+    public void releaseImport(PluginCall call) {
         String sourceId = call.getString("sourceId");
-        boolean removeOriginal = call.getBoolean("removeOriginal", false);
         PendingMedia media = sourceId == null ? null : pendingMedia.get(sourceId);
         if (media == null) {
-            call.reject("The selected media is no longer available.");
+            call.resolve();
             return;
         }
 
-        if (!removeOriginal || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            releaseMedia(media);
-            call.resolve(new JSObject().put("deleted", false).put("reason", "unsupported"));
+        releaseMedia(media);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void deleteOriginals(PluginCall call) {
+        JSArray sourceIds = call.getArray("sourceIds");
+        if (sourceIds == null || sourceIds.length() == 0) {
+            call.reject("No saved media was provided for Gallery removal.");
             return;
         }
 
-        Uri mediaUri = resolveMediaStoreUri(media.uri);
-        if (mediaUri == null) {
-            releaseMedia(media);
-            call.resolve(new JSObject().put("deleted", false).put("reason", "unsupported"));
+        List<Uri> mediaUris = new ArrayList<>();
+        int unsupportedCount = 0;
+        for (int index = 0; index < sourceIds.length(); index += 1) {
+            Object value = sourceIds.opt(index);
+            if (!(value instanceof String)) {
+                unsupportedCount += 1;
+                continue;
+            }
+
+            PendingMedia media = pendingMedia.get((String) value);
+            if (media == null) {
+                unsupportedCount += 1;
+                continue;
+            }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                releaseMedia(media);
+                unsupportedCount += 1;
+                continue;
+            }
+
+            Uri mediaUri = resolveMediaStoreUri(media.uri);
+            if (mediaUri == null) {
+                releaseMedia(media);
+                unsupportedCount += 1;
+            } else {
+                mediaUris.add(mediaUri);
+            }
+        }
+
+        call.getData().put("unsupportedCount", unsupportedCount);
+        if (mediaUris.isEmpty()) {
+            call.resolve(new JSObject().put("deleted", false).put("unsupportedCount", unsupportedCount));
             return;
         }
 
         Intent intent = new Intent(getContext(), MediaDeleteActivity.class);
-        intent.putExtra(MediaDeleteActivity.EXTRA_MEDIA_URI, mediaUri.toString());
+        ArrayList<String> uriStrings = new ArrayList<>();
+        for (Uri mediaUri : mediaUris) {
+            uriStrings.add(mediaUri.toString());
+        }
+        intent.putStringArrayListExtra(MediaDeleteActivity.EXTRA_MEDIA_URIS, uriStrings);
         startActivityForResult(call, intent, "handleDeleteResult");
     }
 
@@ -254,12 +291,21 @@ public class VaultMediaPlugin extends Plugin {
             return;
         }
 
-        String sourceId = call.getString("sourceId");
-        PendingMedia media = sourceId == null ? null : pendingMedia.get(sourceId);
-        if (media != null) {
-            releaseMedia(media);
+        JSArray sourceIds = call.getArray("sourceIds");
+        if (sourceIds != null) {
+            for (int index = 0; index < sourceIds.length(); index += 1) {
+                Object value = sourceIds.opt(index);
+                if (value instanceof String) {
+                    PendingMedia media = pendingMedia.get((String) value);
+                    if (media != null) {
+                        releaseMedia(media);
+                    }
+                }
+            }
         }
-        call.resolve(new JSObject().put("deleted", result.getResultCode() == Activity.RESULT_OK));
+        call.resolve(new JSObject()
+            .put("deleted", result.getResultCode() == Activity.RESULT_OK)
+            .put("unsupportedCount", call.getInt("unsupportedCount", 0)));
     }
 
     private PendingMedia copySelectedMedia(Uri uri) throws IOException {
