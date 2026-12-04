@@ -13,6 +13,10 @@ const authAccessTokenStorageKey = 'photovault-supabase-access-token';
 const authRefreshTokenStorageKey = 'photovault-supabase-refresh-token';
 const authExpiryStorageKey = 'photovault-supabase-expires-at';
 const authFlowStorageKey = 'photovault-supabase-flow';
+const capacitor = window.Capacitor;
+const vaultMediaPlugin = capacitor && capacitor.isNativePlatform() && capacitor.registerPlugin
+    ? capacitor.registerPlugin('VaultMedia')
+    : null;
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
@@ -1783,6 +1787,38 @@ function createMediaCard(item) {
     download.href = previewUrl;
     download.download = item.name;
     download.textContent = 'Download';
+    download.addEventListener('click', async function (event) {
+        if (!vaultMediaPlugin) {
+            return;
+        }
+        event.preventDefault();
+        try {
+            const { token } = await vaultMediaPlugin.beginDownload();
+            try {
+                const chunkSize = 128 * 1024;
+                for (let offset = 0; offset < item.file.size; offset += chunkSize) {
+                    const bytes = new Uint8Array(await item.file.slice(offset, offset + chunkSize).arrayBuffer());
+                    let binary = '';
+                    for (let index = 0; index < bytes.length; index += 1) {
+                        binary += String.fromCharCode(bytes[index]);
+                    }
+                    await vaultMediaPlugin.appendDownloadChunk({ token, chunk: window.btoa(binary) });
+                }
+                await vaultMediaPlugin.finishDownload({ token, name: item.name, type: item.type });
+                setStatus(`${item.name} downloaded to Downloads/PhotoVault.`);
+            } catch (error) {
+                try {
+                    await vaultMediaPlugin.cancelDownload({ token });
+                } catch (cleanupError) {
+                    console.error(`Unable to clean up download ${item.name}:`, cleanupError);
+                }
+                throw error;
+            }
+        } catch (error) {
+            console.error(`Unable to download ${item.name}:`, error);
+            setStatus(`Could not download ${item.name}: ${errorMessage(error)}`, 'error');
+        }
+    });
 
     const deleteButton = document.createElement('button');
     deleteButton.className = 'delete-button';
@@ -3055,14 +3091,15 @@ window.addEventListener('pagehide', function () {
     }
 });
 
-chooseFilesButton.addEventListener('click', function () {
-    filePicker.click();
-});
+async function releaseNativeImport(asset) {
+    try {
+        await vaultMediaPlugin.finishImport({ sourceId: asset.sourceId, removeOriginal: false });
+    } catch (error) {
+        console.error(`Unable to release temporary media ${asset.name}:`, error);
+    }
+}
 
-filePicker.addEventListener('change', async function () {
-    const files = Array.from(filePicker.files || []);
-    filePicker.value = '';
-
+async function saveFilesToVault(files, sourceAssets) {
     if (files.length === 0) {
         return;
     }
@@ -3070,6 +3107,9 @@ filePicker.addEventListener('change', async function () {
     const session = vaultSession;
     const activeKey = encryptionKey;
     if (!activeKey) {
+        for (const asset of sourceAssets) {
+            await releaseNativeImport(asset);
+        }
         return;
     }
 
@@ -3077,13 +3117,21 @@ filePicker.addEventListener('change', async function () {
     let savedCount = 0;
     const failures = [];
 
-    for (const file of files) {
+    for (let index = 0; index < files.length; index += 1) {
+        const file = files[index];
+        const sourceAsset = sourceAssets[index];
         if (session !== vaultSession || !encryptionKey) {
+            for (let remaining = index; remaining < sourceAssets.length; remaining += 1) {
+                await releaseNativeImport(sourceAssets[remaining]);
+            }
             break;
         }
 
         if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
             failures.push(`${file.name}: this is not a supported photo or video.`);
+            if (sourceAsset) {
+                await releaseNativeImport(sourceAsset);
+            }
             continue;
         }
 
@@ -3099,13 +3147,36 @@ filePicker.addEventListener('change', async function () {
             const encryptedRecord = await encryptMediaRecord(id, metadata, file, activeKey);
             if (session !== vaultSession) {
                 failures.push(`${file.name}: vault was locked before saving finished.`);
-                break;
+                if (sourceAsset) {
+                    await releaseNativeImport(sourceAsset);
+                }
+                continue;
             }
             await addEncryptedMedia(encryptedRecord);
             savedCount += 1;
         } catch (error) {
             console.error(`Unable to encrypt ${file.name}:`, error);
             failures.push(`${file.name}: ${errorMessage(error)}`);
+            if (sourceAsset) {
+                await releaseNativeImport(sourceAsset);
+            }
+            continue;
+        }
+
+        if (sourceAsset) {
+            try {
+                const result = await vaultMediaPlugin.finishImport({
+                    sourceId: sourceAsset.sourceId,
+                    removeOriginal: true
+                });
+                if (!result.deleted) {
+                    failures.push(`${file.name}: saved in the vault, but the original remains in Gallery. Android could not remove this item or the removal was cancelled.`);
+                }
+            } catch (error) {
+                console.error(`Unable to request removal of original ${file.name}:`, error);
+                failures.push(`${file.name}: saved in the vault, but the original could not be removed: ${errorMessage(error)}`);
+                await releaseNativeImport(sourceAsset);
+            }
         }
     }
 
@@ -3125,6 +3196,45 @@ filePicker.addEventListener('change', async function () {
         console.error('Unable to refresh the encrypted media library:', error);
         setStatus(`Files may have been saved, but the library could not refresh: ${errorMessage(error)}`, 'error');
     }
+}
+
+chooseFilesButton.addEventListener('click', async function () {
+    if (!vaultMediaPlugin) {
+        filePicker.click();
+        return;
+    }
+
+    try {
+        const selection = await vaultMediaPlugin.pickMedia();
+        const files = [];
+        const sourceAssets = [];
+        for (const asset of selection.files || []) {
+            try {
+                const localUrl = capacitor.convertFileSrc(asset.path);
+                const response = await fetch(localUrl);
+                if (!response.ok) {
+                    throw new Error('The selected media could not be loaded from temporary storage.');
+                }
+                const blob = await response.blob();
+                files.push(new File([blob], asset.name, { type: asset.type || blob.type }));
+                sourceAssets.push(asset);
+            } catch (error) {
+                console.error(`Unable to prepare selected media ${asset.name}:`, error);
+                await releaseNativeImport(asset);
+                setStatus(`${asset.name} could not be imported: ${errorMessage(error)}`, 'error');
+            }
+        }
+        await saveFilesToVault(files, sourceAssets);
+    } catch (error) {
+        console.error('Unable to select media from Android Gallery:', error);
+        setStatus(`Could not select media: ${errorMessage(error)}`, 'error');
+    }
+});
+
+filePicker.addEventListener('change', async function () {
+    const files = Array.from(filePicker.files || []);
+    filePicker.value = '';
+    await saveFilesToVault(files, []);
 });
 
 async function initializeLibrary() {
